@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>自建支付系統｜架構與資料模型導覽</title>
+  <style>
+    :root {
+      --paper: #faf8f1; --white: #fffdf8; --ink: #172c2a; --muted: #49615c;
+      --line: #d8dfd5; --pine: #143832; --mint: #d1f0d9; --amber: #f8e6b7;
+      --radius: 16px; --width: 1120px;
+      font: 16px/1.7 system-ui, "Microsoft JhengHei", sans-serif;
+      color: var(--ink); background: var(--paper);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 5rem; }
+    body { margin: 0; }
+    a { color: #176048; text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid #a05a13; outline-offset: 4px; }
+    .wrap { width: min(calc(100% - 2.5rem), var(--width)); margin-inline: auto; }
+    .skip { position: absolute; inset: .6rem auto auto .6rem; transform: translateY(-200%); background: var(--white); padding: .4rem .8rem; z-index: 3; }
+    .skip:focus { transform: none; }
+    .hero { background: var(--pine); color: #f8fff8; padding: clamp(2.8rem, 7vw, 5.4rem) 0; }
+    .hero-grid { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: clamp(1rem, 5vw, 4rem); }
+    h1, h2, h3, p { margin: 0 0 .7em; }
+    h1 { font-size: clamp(2.6rem, 7vw, 5.25rem); letter-spacing: -.06em; line-height: 1.1; margin-bottom: .28em; }
+    h2 { font-size: clamp(1.65rem, 3.5vw, 2.65rem); letter-spacing: -.035em; line-height: 1.25; margin-bottom: .4em; }
+    h3 { font-size: 1.15rem; line-height: 1.4; margin-bottom: .4em; }
+    .hero p { color: #e1eee6; max-width: 42ch; }
+    .hero .subtitle { font-size: clamp(1.05rem, 2vw, 1.42rem); }
+    .hero a { color: var(--mint); }
+    .hero-map { border: 1px solid #62897b; border-radius: var(--radius); padding: clamp(1rem, 3vw, 1.65rem); }
+    .hero-map p { margin: 0; font-size: .92rem; }
+    .hero-map div + div { border-top: 1px solid #62897b; margin-top: 1rem; padding-top: 1rem; }
+    .hero-map strong { color: var(--mint); display: block; }
+    .nav { position: sticky; top: 0; z-index: 2; background: var(--white); border-bottom: 1px solid var(--line); }
+    .nav .wrap { display: flex; gap: 1.35rem; overflow-x: auto; padding-block: .82rem; }
+    .nav a { white-space: nowrap; font-size: .91rem; font-weight: 650; text-decoration: none; }
+    .nav a:hover { text-decoration: underline; }
+    main { padding-block: 2.5rem 4rem; }
+    section + section { margin-top: clamp(2.6rem, 6vw, 4.8rem); padding-top: clamp(1.4rem, 3.5vw, 2.4rem); border-top: 1px solid var(--line); }
+    .intro, .muted, figcaption { color: var(--muted); }
+    .grid, .flow { display: grid; gap: .8rem; margin-block: 1rem; }
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card, .flow > li, .table-wrap, details, .panel { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
+    .card, .flow > li, .panel { padding: 1.05rem 1.15rem; }
+    .card > :last-child, .panel > :last-child, .flow p { margin-bottom: 0; }
+    .flow { padding: 0; list-style: none; }
+    .flow strong { display: block; margin-bottom: .32rem; }
+    .flow > li { position: relative; border-top: 3px solid #72a38b; }
+    .flow > li:not(:last-child)::after { content: "›"; color: #385d4e; position: absolute; top: .67rem; right: -.72rem; z-index: 1; font-size: 1.15rem; background: var(--paper); border-radius: 10px; width: .65rem; text-align: center; }
+    .note { padding: .8rem 1.05rem; margin: 1rem 0; background: var(--amber); border-radius: 10px; }
+    .note strong { font-weight: 750; }
+    figure { margin: 1rem 0; }
+    figcaption { margin-top: .55rem; font-size: .92rem; }
+    .table-wrap { overflow-x: auto; margin: .9rem 0 1.15rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    caption { text-align: left; font-weight: 720; padding: .65rem .9rem; }
+    th, td { padding: .65rem .85rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    thead th { background: #eaf1e7; color: #234b3e; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    .amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    code { font: .88em ui-monospace, Consolas, monospace; background: #edf1e7; border-radius: 4px; padding: .08em .25em; overflow-wrap: anywhere; }
+    .links { font-size: .93rem; margin-top: 1rem; }
+    .relations { display: grid; gap: .65rem; padding: 0; list-style: none; }
+    .relations li { padding: .65rem .8rem; background: #edf4e9; border-radius: 8px; overflow-wrap: anywhere; }
+    .relation { color: #286144; font-weight: 750; padding-inline: .28rem; }
+    details { margin-block: .65rem; }
+    summary { padding: .7rem .95rem; font-weight: 660; cursor: pointer; }
+    summary:hover { color: #176048; }
+    .detail { padding: 0 .95rem .7rem; }
+    .detail p:last-child { margin-bottom: 0; }
+    .scenarios { margin-block: 1rem; }
+    .scenario-controls { display: none; gap: .48rem; flex-wrap: wrap; margin-bottom: .8rem; }
+    .enhanced .scenario-controls { display: flex; }
+    button { font: inherit; cursor: pointer; color: var(--ink); background: var(--white); border: 1px solid #93aa9a; border-radius: 8px; padding: .45rem .7rem; }
+    button[aria-pressed="true"] { color: #fff; background: var(--pine); border-color: var(--pine); }
+    .panel + .panel { margin-top: .65rem; }
+    [hidden] { display: none !important; }
+    footer { border-top: 1px solid var(--line); padding-block: 1.5rem; color: var(--muted); }
+    @media (max-width: 740px) {
+      .hero-grid, .three { grid-template-columns: 1fr; }
+      .four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .flow.four > li:nth-child(2)::after { display: none; }
+    }
+    @media (max-width: 480px) {
+      .wrap { width: calc(100% - 1.5rem); }
+      .two, .four { grid-template-columns: 1fr; }
+      .flow > li:not(:last-child)::after { display: none; }
+      th, td { padding: .55rem; }
+    }
+    @media print {
+      .nav, .skip, .scenario-controls { display: none !important; }
+      .hero { padding: 1rem 0; color: var(--ink); background: white; }
+      .hero p, .hero-map strong, .hero a { color: var(--ink); }
+      section { break-inside: auto; }
+      .card, tr { break-inside: avoid; }
+      .panel[hidden] { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要內容</a>
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>自建支付系統</h1>
+        <p class="subtitle">沿著一筆交易，看懂系統怎麼記狀態、記帳、處理重送與恢復。</p>
+        <p>C#／.NET 10 · ASP.NET Core · EF Core／SQL Server · Redis · Quartz</p>
+        <a href="#capture">從一筆 TWD 100 的付款開始 ↓</a>
+      </div>
+      <aside class="hero-map" aria-label="專案範圍">
+        <div><strong>B2C 收單</strong><p>顧客付款 → 平台管理商家應付 → 商家撥款</p></div>
+        <div><strong>B2B 跨境出款</strong><p>企業入金 → 海外銀行受理 → 確認收款人送達</p></div>
+        <div><strong>學習專案</strong><p>銀行、合作 PSP、匯率與篩查由 Stub 模擬。帳務規則與本地流程可沿程式碼核對。</p></div>
+      </aside>
+    </div>
+  </header>
+  <nav class="nav" aria-label="頁內章節"><div class="wrap">
+    <a href="#architecture">系統架構</a><a href="#capture">B2C 收單</a><a href="#schema">資料表</a>
+    <a href="#failure">故障處理</a><a href="#cross-border">跨境出款</a><a href="#verified">驗證範圍</a><a href="#reading">程式導讀</a>
+  </div></nav>
+
+  <main class="wrap" id="main">
+    <section id="architecture">
+      <h2>系統架構</h2>
+      <p class="intro">平台受理商家與企業的請求，保存支付狀態和帳務，並透過合作 PSP 或銀行取得外部結果。</p>
+      <figure>
+        <ol class="flow four" role="list" aria-label="應用程式的請求路徑">
+          <li><strong>商家／企業</strong><p>呼叫付款、撥款與跨境出款 API。合作 PSP 也能送入 Webhook。</p></li>
+          <li><strong>API · Controller</strong><p>接 HTTP，解析對外 ID 與請求；適用的端點套用冪等 Filter。</p></li>
+          <li><strong>API · Handler → Domain</strong><p>MediatR 將指令送給 Handler。Domain 檢查狀態轉換、金額與分錄平衡。</p></li>
+          <li><strong>Infrastructure</strong><p>EF Core 與 SQL Server 保存業務資料；Redis 提供快速攔截，外部介面由 Stub 實作。</p></li>
+        </ol>
+        <figcaption>程式依賴方向為 <code>Api → Domain</code>、<code>Api → Infrastructure → Domain</code>。Use case 放在 <code>Api/Features</code>；另外有 <code>Tests</code>，提供 xUnit 與測試替身。</figcaption>
+      </figure>
+      <div class="grid two">
+        <article class="card"><h3>同步請求</h3><p>授權時，Handler 呼叫 PSP 替身並記下回應。Capture 寫入本地付款狀態、Ledger、Outbox 與冪等結果，交給共用的 EF Core Unit of Work 提交。</p></article>
+        <article class="card"><h3>背景處理與營運</h3><p>Quartz 排程處理授權過期、通知重試、授權暫存補寫、對帳、卡住掃描與守恆檢查。狀態歷史記錄異動原因與操作者，排程心跳供營運檢查。</p></article>
+      </div>
+    </section>
+
+    <section id="capture">
+      <h2>沿著一筆 TWD 100 的付款</h2>
+      <ol class="flow four" role="list" aria-label="B2C 收單四個時點">
+        <li><strong>授權 · Authorize</strong><p>發卡端核准、保留額度。專案由 PSP Stub 回應，再存為 <code>Authorized</code>。</p></li>
+        <li><strong>請款 · Capture</strong><p>專案把付款改為 <code>Captured</code>，認列商家應付與平台費用相關分錄。</p></li>
+        <li><strong>銀行結算 · Settlement</strong><p>外部資金實際入帳。專案可用 Stub 結算報表做 PSP 對帳。</p></li>
+        <li><strong>商家撥款 · Payout</strong><p>建立請求後保留額度。確認成功才沖減商家應付，並釋放保留額度。</p></li>
+      </ol>
+      <p class="note"><strong>讀帳時先看證據。</strong> Capture 的 <code>psp-clearing-account</code> 表示清算應收或結算部位。實際入帳要看銀行紀錄。現版 Capture 未送真實 PSP 請款，尚無完整的「銀行已結算才可撥」資金可用性機制。</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="請款分錄範例">
+        <table>
+          <caption>顧客付 TWD 100，商家手續費 TWD 3，PSP 示意成本 TWD 2.50</caption>
+          <thead><tr><th scope="col">分錄科目</th><th scope="col" class="amount">借方</th><th scope="col" class="amount">貸方</th><th scope="col">業務意義</th></tr></thead>
+          <tbody>
+            <tr><td><code>psp-clearing-account</code></td><td class="amount">100.00</td><td class="amount">—</td><td>增加清算應收</td></tr>
+            <tr><td><code>merchant-payable</code></td><td class="amount">—</td><td class="amount">97.00</td><td>增加欠商家的金額</td></tr>
+            <tr><td><code>platform-fee-revenue</code></td><td class="amount">—</td><td class="amount">3.00</td><td>認列向商家收的收入</td></tr>
+            <tr><td><code>psp-processing-cost</code></td><td class="amount">2.50</td><td class="amount">—</td><td>認列合作 PSP 成本</td></tr>
+            <tr><td><code>psp-clearing-account</code></td><td class="amount">—</td><td class="amount">2.50</td><td>從清算應收扣除 PSP 成本</td></tr>
+            <tr><th scope="row">TWD 合計</th><td class="amount"><strong>102.50</strong></td><td class="amount"><strong>102.50</strong></td><td>同幣別借貸平衡</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid two">
+        <article class="card"><h3>付款狀態與凍結</h3><p><code>Created → Authorized → Captured</code> 是主線。已授權可因主動取消或逾期轉 <code>Voided</code>，失敗可轉 <code>Failed</code>。<code>IsOnHold</code> 是另外的旗標，凍結時擋 Capture，系統仍可因授權到期作廢；解凍後須重新授權。</p></article>
+        <article class="card"><h3>退款、爭議與撥款</h3><p>成功請款後保留 <code>Captured</code>。退款與爭議另建實體，藉新分錄反映資金效果。撥款可涵蓋多筆收款，以「商家帳務餘額 − Pending 已佔用」計算可再申請額度。</p></article>
+      </div>
+    </section>
+
+    <section id="schema">
+      <h2>資料表與關聯</h2>
+      <p class="intro">先找 <code>Payments</code> 的業務狀態，再用 <code>LedgerTransactions</code> 與 <code>LedgerEntries</code> 追這次操作產生的財務效果。</p>
+      <figure>
+        <ul class="relations">
+          <li><code>Merchants</code> <span class="relation">1 → 多</span> <code>Payments</code>、<code>PayoutRequests</code>、<code>PayoutReservations</code>、<code>OutboxMessages</code></li>
+          <li><code>LedgerTransactions</code> <span class="relation">1 → 多</span> <code>LedgerEntries</code> <span class="relation">多 → 1</span> <code>ChartOfAccounts</code></li>
+          <li><code>Merchants</code> <span class="relation">1 → 多</span> <code>LedgerEntries</code>（<code>MerchantId</code> 選填，用於商家明細帳）</li>
+          <li><code>LedgerTransactions.SourceType + SourceId</code> <span class="relation">→</span> Payment、Refund、Payout 等業務來源（多型參照）</li>
+        </ul>
+        <figcaption>前 3 列是 EF Core 模型中的外鍵關聯。來源參照、<code>LedgerEntries.PaymentId</code>、退款與爭議的 <code>PaymentId</code> 用來定位業務資料，相關設定並未建立指向付款的外鍵。</figcaption>
+      </figure>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="主要資料表">
+        <table>
+          <caption>主要資料表與查詢重點</caption>
+          <thead><tr><th scope="col">資料表</th><th scope="col">保存的事實</th><th scope="col">鍵、欄位或索引</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>Merchants</code>、<code>Payments</code></th><td>商家身分、付款金額／幣別、狀態、凍結與時間</td><td><code>PublicId</code> 對外識別。付款另用唯一 <code>PspTransactionId</code> 對帳，<code>RowVersion</code> 處理更新競爭。</td></tr>
+            <tr><th scope="row"><code>ChartOfAccounts</code>、<code>LedgerTransactions</code>、<code>LedgerEntries</code></th><td>科目、財務事件與借貸明細</td><td><code>TransactionId</code>、<code>AccountId</code> 為分錄外鍵。可用 <code>AccountId + MerchantId + Currency</code> 查商家子帳。</td></tr>
+            <tr><th scope="row"><code>IdempotencyRecords</code></th><td>請求 hash、處理狀態、保存結果與期限</td><td><code>(MerchantId, Operation, Key)</code> 為主鍵；舊資料隔離待核對。</td></tr>
+            <tr><th scope="row"><code>Refunds</code>、<code>Disputes</code>、<code>ReserveHolds</code></th><td>退款、爭議與準備金的獨立生命週期</td><td>可依 <code>PaymentId</code> 追溯；現版爭議的 <code>PaymentId</code> 唯一。準備金尚未接到 Capture。</td></tr>
+            <tr><th scope="row"><code>PayoutRequests</code>、<code>PayoutReservations</code></th><td>撥款請求與待確認撥款佔用</td><td>Reservation 以 <code>MerchantId + Currency</code> 為複合主鍵，用 <code>RowVersion</code> 防止兩筆同時佔用同一額度。</td></tr>
+            <tr><th scope="row"><code>CrossBorderTransfers</code></th><td>報價、實收、在途與退匯等跨境付款狀態</td><td><code>PublicId</code> 與 <code>BankReference</code> 各有唯一索引。</td></tr>
+            <tr><th scope="row"><code>OutboxMessages</code></th><td>待送通知、重試狀態及下次重試時間</td><td><code>EventId</code> 唯一；<code>Status + NextAttemptAt</code> 供 relay 找待發事件。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <details><summary>展開對帳、通知與稽核的資料表</summary><div class="detail">
+        <p><code>ReconciliationDiscrepancies</code> 保存對帳差異，<code>ReconciliationBucketRuns</code> 保存日期與分桶的進度。<code>MerchantNotifications</code> 保存特定付款通知紀錄，<code>JobHeartbeats</code> 保存排程心跳。</p>
+        <p>稽核表包含 <code>PaymentHistories</code>、<code>PayoutHistories</code>、<code>RefundHistories</code>、<code>DisputeHistories</code>、<code>ReserveHoldHistories</code>、<code>CrossBorderTransferHistories</code>、<code>MerchantHistories</code>、<code>PayoutGateHistories</code>。DbContext 的 <code>SaveChanges</code> 管理相應的狀態歷史。</p>
+      </div></details>
+      <details><summary>展開金額與識別欄位的設計</summary><div class="detail">
+        <p><code>Money(long MinorUnit, string Currency)</code> 將金額和幣別綁在一起。本案 TWD 100 記作 10000 個最小單位，JPY 100 記作 100 個。同一筆 Ledger 交易由 <code>LedgerTransaction.Create</code> 逐幣別驗借貸，資料庫未做跨列平衡約束。</p>
+        <p>內部 <code>Id</code> 用於關聯；<code>PublicId</code> 讓 API 找到資源；<code>Idempotency-Key</code> 辨識同一次請求；<code>RowVersion</code> 發現讀取後的異動；<code>PspTransactionId</code> 或 <code>BankReference</code> 用來和外部資料對應。</p>
+      </div></details>
+    </section>
+
+    <section id="failure">
+      <h2>五個故障情境，五種判斷</h2>
+      <p class="intro">選一個情境，從當下掌握的證據決定下一步。</p>
+      <div class="scenarios" id="scenarios">
+        <div class="scenario-controls" role="group" aria-label="切換故障情境">
+          <button type="button" aria-pressed="true" aria-controls="case-retry">同 key 重送</button>
+          <button type="button" aria-pressed="false" aria-controls="case-race">不同 key 搶請款</button>
+          <button type="button" aria-pressed="false" aria-controls="case-spool">授權回來，DB 故障</button>
+          <button type="button" aria-pressed="false" aria-controls="case-unknown">銀行送出結果未知</button>
+          <button type="button" aria-pressed="false" aria-controls="case-notify">通知失敗</button>
+        </div>
+        <div class="scenario-results" aria-live="polite">
+          <article class="panel" id="case-retry"><h3>同一請求重送 · 快速攔截，DB 決定重播</h3><p>程序內鎖或 Redis 先攔同一範圍的 key 的同時請求。DB 先獨立登記 <code>InProgress</code>，處理完成才與業務一起寫入 <code>Completed</code>。同 key、同內容且已完成就回原結果；未完成回處理中；同 key 改金額則拒絕。Redis 斷線自動降級尚未驗證。</p></article>
+          <article class="panel" id="case-race"><h3>不同請求搶同一付款 · 用付款狀態與 RowVersion 擋雙記帳</h3><p>兩者的 key 不同，都可能先讀到 <code>Authorized</code>。先提交的一方更新付款並寫入分錄；另一方因版本衝突撤銷本輪本地寫入、重讀狀態。若已 <code>Captured</code>，衝突分流會回成功且省略新分錄；仍可請款才有限重試。尚未做真實 SQL Server 並發驗證。</p></article>
+          <article class="panel" id="case-spool"><h3>PSP 結果未知</h3><p>授權佔位不過期。同鍵只查證既有結果。查無證據時回 503，保留待核對。補寫前檢查商家、金額、幣別及狀態，完成交易後才清除暫存。</p></article>
+          <article class="panel" id="case-unknown"><h3>跨境送出逾時 · 保留 OutcomeUnknown</h3><p>依固定 <code>BankReference</code> 查詢。確認受理才記在途，確認未送出才回到可送出，資訊不足交人工。等待外部證據時先停重送與退款。查詢語意由測試契約模擬，真實銀行尚未整合。</p></article>
+          <article class="panel" id="case-notify"><h3>本地付款已提交，通知失敗 · 由 Outbox 保存事件</h3><p>業務與待送事件同交易提交。背景 relay 失敗可重試，耗盡後可走人工重播；商家端應依 <code>EventId</code> 去重。現版發送端為 Stub，跨境出款尚未接 Outbox。</p></article>
+        </div>
+      </div>
+      <p class="note"><strong>對帳處理另一類問題。</strong> 排程以 <code>PspTransactionId</code> 比對平台請款與合作方報表。缺少、對方多一筆、金額不一致都需要追查；單靠本地分錄平衡無法確認錢實際到了哪裡。</p>
+    </section>
+
+    <section id="cross-border">
+      <h2>B2B 跨境出款</h2>
+      <p class="intro">本地收 TWD，從海外預置 USD 帳戶付款。換匯與補水是獨立的資金調度，現版尚未實作補水引擎。</p>
+      <ol class="flow four" role="list" aria-label="跨境出款主線">
+        <li><strong>Quoted · 報價</strong><p>保存固定付出或固定收到的承諾、匯率和期限。</p></li>
+        <li><strong>FundsReceived · 收款</strong><p>實收足夠才繼續。若不足，等補款或走退款流程。</p></li>
+        <li><strong>InTransit · 在途</strong><p>篩查與銀行受理後，從海外銀行帳轉入在途款。</p></li>
+        <li><strong>Delivered · 送達</strong><p>確認收款後，透過 <code>fx-position</code> 沖銷客戶負債與在途款。</p></li>
+      </ol>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="跨境出款分錄">
+        <table>
+          <caption>收 TWD 3,150、付 USD 100 的分錄示例</caption>
+          <thead><tr><th scope="col">時點</th><th scope="col">借方科目</th><th scope="col">貸方科目</th><th scope="col" class="amount">金額</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">本地入金</th><td><code>bank-account</code></td><td><code>customer-funds-liability</code></td><td class="amount">TWD 3,150</td></tr>
+            <tr><th scope="row">銀行受理</th><td><code>funds-in-transit</code></td><td><code>bank-account</code></td><td class="amount">USD 100</td></tr>
+            <tr><th scope="row">送達 · TWD</th><td><code>customer-funds-liability</code></td><td><code>fx-position</code></td><td class="amount">TWD 3,150</td></tr>
+            <tr><th scope="row">送達 · USD</th><td><code>fx-position</code></td><td><code>funds-in-transit</code></td><td class="amount">USD 100</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid two">
+        <article class="card"><h3>銀行退匯</h3><p>先反轉在途分錄，客戶負債保留。若有銀行手續費，先記平台費用；按原因應由客戶承擔時，透過 FX 分錄從來源資金收回。後續送達或退款以 <code>NetCustomerFunds</code> 計算。</p></article>
+        <article class="card"><h3>狀態例外</h3><p>資金不足進 <code>AwaitingTopUp</code>，篩查命中進 <code>ComplianceHold</code>，銀行逾時進 <code>OutcomeUnknown</code>。本案匯率模型以 TWD／USD 的最小單位比值處理，其他幣別精度尚未驗證。</p></article>
+      </div>
+    </section>
+
+    <section id="verified">
+      <h2>實作與驗證範圍</h2>
+      <div class="grid three">
+        <article class="card"><h3>目前程式能走的流程</h3><p>付款授權、請款、作廢、退款與爭議；商家撥款申請與確認；跨境入金、轉出、退匯、退款及送達；另有帳本、通知、對帳與營運排程。外部結果由 Stub 或手動確認端點輸入。</p></article>
+        <article class="card"><h3>驗證方式</h3><p>以 xUnit 驗證授權回放與額度邊界。SQL Server 測試另驗證 RowVersion、交易回滾與升級。未設定測試連線時會略過 SQL 案例。</p></article>
+        <article class="card"><h3>正式環境仍需補齊</h3><p>真實 PSP／銀行及一致的結果查詢契約、銀行入帳對帳與資金可用性、跨境 Outbox、多節點壓測及 Redis 故障驗證、正式吞吐和備份還原。日均 1–3 萬筆是設計假設。</p></article>
+      </div>
+    </section>
+
+    <section id="reading">
+      <h2>照這個順序讀程式</h2>
+      <ol>
+        <li><a href="src/PaymentSystem.Api/Controllers/PaymentsController.cs">PaymentsController</a> → <a href="src/PaymentSystem.Api/Features/Commands/CapturePayment/CapturePaymentHandler.cs">CapturePaymentHandler</a>。從 <code>POST /payments/{id}/capture</code> 找到狀態檢查、Ledger 和同一次提交。</li>
+        <li><a href="src/PaymentSystem.Domain/Payments/Payment.cs">Payment</a> → <a href="src/PaymentSystem.Domain/Ledger/LedgerTransaction.cs">LedgerTransaction</a> → <a href="src/PaymentSystem.Infrastructure/Persistence/PaymentSystemDbContext.cs">PaymentSystemDbContext</a>。對照狀態、借貸規則和資料表。</li>
+        <li><a href="src/PaymentSystem.Api/Idempotency/IdempotencyGuard.cs">IdempotencyGuard</a> → <a href="src/PaymentSystem.Api/Features/Commands/AuthorizePayment/AuthorizePaymentHandler.cs">AuthorizePaymentHandler</a> → <a href="src/PaymentSystem.Api/Features/Commands/DrainPspSpool/DrainPspSpoolHandler.cs">DrainPspSpoolHandler</a>。追同 key、外部回應落檔與補寫。</li>
+        <li><a href="src/PaymentSystem.Api/Features/Commands/CrossBorder/CrossBorderHandlers.cs">CrossBorderHandlers</a> → <a href="src/PaymentSystem.Domain/CrossBorder/CrossBorderLedger.cs">CrossBorderLedger</a> → <a href="src/PaymentSystem.Tests/Features/CrossBorderHandlerTests.cs">CrossBorderHandlerTests</a>。對照銀行已受理、未知、退匯與送達各留下什麼。</li>
+      </ol>
+      <details><summary>設計摘要</summary><div class="detail"><p>我做了一個 .NET 支付系統，涵蓋 B2C 收單和 B2B 跨境出款。以請款為例，我讓付款狀態、Ledger、Outbox 與最終冪等結果在同一個 DB 交易提交。相同請求重送靠 key 和內容 hash，兩個不同請求搶同一筆付款則靠狀態和 RowVersion。跨境銀行送出逾時會先停在 OutcomeUnknown，等查詢或人工覆核。外部合作方用 Stub 模擬，我能展示本地帳務與故障分流，以及歷史驗證跑到哪裡。</p></div></details>
+      <p class="links">延伸閱讀：<a href="README.md">本機操作說明</a> · <a href="README.md#故障與限制">恢復與驗證</a> · <a href="design/decisions/ADR-012-scoped-idempotency.md">架構決策紀錄</a></p>
+    </section>
+  </main>
+  <footer><div class="wrap">PaymentSystem · 專案導讀 <span aria-hidden="true">／</span> <a href="#main">回到開頭</a></div></footer>
+  <script>
+    const scenarios = document.getElementById('scenarios');
+    const controls = [...scenarios.querySelectorAll('button[aria-controls]')];
+    function showScenario(selected) {
+      for (const control of controls) {
+        const isSelected = control === selected;
+        control.setAttribute('aria-pressed', String(isSelected));
+        document.getElementById(control.getAttribute('aria-controls')).hidden = !isSelected;
+      }
+    }
+    for (const control of controls) {
+      control.addEventListener('click', () => showScenario(control));
+    }
+    showScenario(controls[0]);
+    scenarios.classList.add('enhanced');
+  </script>
+</body>
+</html>

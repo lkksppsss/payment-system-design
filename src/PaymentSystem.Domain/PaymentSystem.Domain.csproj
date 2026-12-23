@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    領域層：不參照任何其他專案、不參照任何框架套件（沒有 EF Core、沒有 MediatR、沒有 ASP.NET）。
+    這個 csproj 的「空」是刻意的——一旦這裡出現 <PackageReference>，
+    就代表領域規則開始依賴某個框架，依賴方向被破壞了。
+  -->
+
+</Project>

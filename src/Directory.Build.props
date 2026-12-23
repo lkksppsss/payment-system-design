@@ -1,0 +1,23 @@
+<Project>
+  <!--
+    集中所有專案的 build 輸出到 src/ 這一層，不要散落在各專案資料夾底下
+    （src/PaymentSystem.Domain/bin、src/PaymentSystem.Api/obj ... 這種）。
+    改成 src/bin/<專案名>/、src/obj/<專案名>/，用專案名分子資料夾避免互相覆蓋。
+    MSBuild 對 SDK-style 專案會在很早期（Sdk.props 內）自動找上層目錄的
+    Directory.Build.props 並匯入，早於 BaseOutputPath/BaseIntermediateOutputPath
+    被拿去算實際 OutputPath/IntermediateOutputPath 的時機，所以這裡設定有效。
+  -->
+  <PropertyGroup>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin\$(MSBuildProjectName)\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+  <!-- 所有專案共用的編譯設定，不再每個 csproj 各抄一份（2026-09-11 架構重整）。 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>
