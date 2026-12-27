@@ -30,7 +30,7 @@ dotnet test src/PaymentSystem.slnx -c Release --filter 'FullyQualifiedName!~Scop
 flowchart LR
   C[Client] --> A[API / Actor / scoped gate]
   A --> H[MediatR Handler]
-  H --> D[Domain: state / Money / Ledger]
+  H --> D["Domain: state / Money / Ledger"]
   H --> P[PSP / bank stub]
   P --> H
   H --> S[Local PSP spool]
@@ -61,7 +61,7 @@ sequenceDiagram
       J->>DB: deliver later
     else RowVersion conflict / failure
       DB-->>H: rollback
-      H->>DB: reload or fail; reservation remains for recovery
+      H->>DB: reload or fail, reservation remains for recovery
     end
   end
 ```
